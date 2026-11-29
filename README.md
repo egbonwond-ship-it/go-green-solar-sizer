@@ -50,6 +50,30 @@ npx cap sync
 4. For the store: set the device to **Any iOS Device**, then go to **Product → Archive** → **Distribute App → App Store Connect → Upload**.
 5. In App Store Connect (appstoreconnect.apple.com): create the app with the same bundle ID, fill in the listing, pick the uploaded build and **Submit for Review**. TestFlight lets you test it first.
 
+## 3b. Release builds in the cloud (no Mac needed)
+
+The workflow **Store release builds** (`.github/workflows/store-release.yml`) builds the store files on GitHub. Run it from the repo's **Actions** tab, then **Run workflow**. Each part builds only when its secrets exist. Add the secrets under **Settings → Secrets and variables → Actions**.
+
+**Android (signed `.aab`)**
+
+| Secret | What it is |
+|---|---|
+| `ANDROID_KEYSTORE_B64` | Upload keystore (`.jks`) encoded as base64. To make one, run `keytool -genkeypair -keystore upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`, then `base64 -i upload.jks`. |
+| `ANDROID_KEYSTORE_PASSWORD` | The keystore password. |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Optional, for automatic upload. This is a Play Console service account (Setup → API access) with "Release" permission. |
+
+Turn on **Play App Signing** when you create the app. Google then keeps the real app key, and a lost upload key can be reset by Play support.
+
+**iPhone (`.ipa` + TestFlight upload)**
+
+| Secret | What it is |
+|---|---|
+| `APPLE_TEAM_ID` | 10-character Team ID (developer.apple.com → Membership). |
+| `IOS_DIST_CERT_P12_B64` / `IOS_DIST_CERT_PASSWORD` | Apple Distribution certificate exported as `.p12` (base64) and its password. |
+| `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_B64` | App Store Connect API key (Users and Access → Integrations → App Store Connect API, role "App Manager"). The `.p8` file is encoded as base64. |
+
+The first upload of each app still has to be created by hand in the store console. Use the bundle ID `com.gogreentechnologies.solarsizer`.
+
 ## 4. Updating the app later
 
 1. Replace `www/index.html` with the new version.
@@ -64,6 +88,10 @@ To change the icon or splash, edit `assets/` and run `npm run assets`.
 
 **Name:** Go-Green Solar Sizer
 **Subtitle (iOS, 30 chars):** Solar sizing, quotes & payback
+**Price:** **Free**. There are no in-app purchases, no ads and no subscriptions.
+- App Store Connect: go to Pricing and Availability, set the price to **USD 0 (Free)**, and select all countries (or Nigeria + any others you want).
+- Play Console: go to Monetize → Products → App pricing and choose **Free**. Note: once a Play app is published as Free, it can't be changed to paid.
+**Age rating:** 4+ (Apple) / Everyone (Play). Complete the content rating questionnaire with "no" to every item.
 **Category:** Business (secondary: Utilities)
 **Short description (Play, 80 chars):** Size solar systems, check the design, quote in naira and show client payback.
 
