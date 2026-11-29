@@ -101,3 +101,15 @@ Take them from the running app with the sample study.
 
 - Apple sometimes rejects apps that are "just a website". This app is fully offline, with native share and real tools, which usually passes. If a reviewer asks, describe it as a professional engineering calculator for the company's installers.
 - Sun-hour values for Nigerian cities are estimates and are labelled that way in the app. Check projects in PVGIS.
+
+## Web version on Azure Static Web Apps
+
+The `www/` folder is also a complete web app (installable, works offline after the first visit).
+It includes `staticwebapp.config.json`, `manifest.webmanifest` and `sw.js`.
+
+Create it once in the Azure portal: **Create a resource → Static Web App**
+- Plan: **Free**
+- Source: **GitHub** → this repository, branch `main`
+- Build presets: **Custom** → App location `/www`, API location *(empty)*, Output location *(empty)*
+
+Azure then adds its own deploy workflow to this repo, and every push to `main` redeploys.
