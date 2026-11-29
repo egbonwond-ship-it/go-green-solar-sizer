@@ -37,14 +37,18 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: ios-simulator-results, path: shots }
       - name: Publish results to build-results branch
+        env:
+          TOKEN: ${{ github.token }}
         run: |
+          SRC="$PWD"; D=$(mktemp -d); cd "$D"; git init -q
           git config user.name "build-bot"; git config user.email "build-bot@users.noreply.github.com"
-          git fetch origin build-results || true
-          mkdir -p /tmp/out && cp shots/* /tmp/out/
-          git checkout -B build-results origin/build-results 2>/dev/null || git checkout --orphan build-results
-          git rm -rq --cached . >/dev/null 2>&1 || true
-          mkdir -p ios && cp /tmp/out/* ios/
-          git add ios && git commit -m "iOS simulator results ${GITHUB_SHA::7}" && for i in 1 2 3; do git pull --rebase origin build-results 2>/dev/null; git push origin build-results && break; sleep 5; done
+          git remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          for i in 1 2 3 4; do
+            if git fetch -q origin build-results; then git checkout -q -B build-results FETCH_HEAD; else git checkout -q --orphan build-results; fi
+            rm -rf ios; mkdir -p ios; cp "$SRC"/shots/* ios/
+            git add ios; git commit -qm "iOS simulator results ${GITHUB_SHA::7}" || true
+            git push -q origin build-results && break; sleep 7
+          done
 
   android-debug:
     runs-on: ubuntu-latest
@@ -60,11 +64,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: android-debug-apk, path: android/app/build/outputs/apk/debug/*.apk }
       - name: Publish APK to build-results branch
+        env:
+          TOKEN: ${{ github.token }}
         run: |
+          SRC="$PWD"; D=$(mktemp -d); cd "$D"; git init -q
           git config user.name "build-bot"; git config user.email "build-bot@users.noreply.github.com"
-          mkdir -p /tmp/out && cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/out/go-green-solar-sizer-debug.apk
-          git fetch origin build-results || true
-          git checkout -B build-results origin/build-results 2>/dev/null || git checkout --orphan build-results
-          git rm -rq --cached . >/dev/null 2>&1 || true
-          mkdir -p android && cp /tmp/out/*.apk android/
-          git add android && git commit -m "Android debug APK ${GITHUB_SHA::7}" && for i in 1 2 3; do git pull --rebase origin build-results 2>/dev/null; git push origin build-results && break; sleep 5; done
+          git remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          for i in 1 2 3 4; do
+            if git fetch -q origin build-results; then git checkout -q -B build-results FETCH_HEAD; else git checkout -q --orphan build-results; fi
+            rm -rf android; mkdir -p android; cp "$SRC"/android/app/build/outputs/apk/debug/app-debug.apk android/
+            git add android; git commit -qm "Android debug APK ${GITHUB_SHA::7}" || true
+            git push -q origin build-results && break; sleep 7
+          done
