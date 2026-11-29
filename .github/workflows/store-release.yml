@@ -41,7 +41,22 @@ jobs:
         if: env.HAS_KEY != 'true'
         run: |
           echo "::warning::Add the ANDROID_KEYSTORE_B64 and ANDROID_KEYSTORE_PASSWORD secrets to build a signed .aab. Building an unsigned bundle as a check."
-          cd android && ./gradlew bundleRelease && ls -la app/build/outputs/bundle/release/
+          cd android && VERSION_CODE=${{ github.run_number }} ./gradlew bundleRelease && ls -la app/build/outputs/bundle/release/
+      - name: Publish unsigned bundle to build-results branch
+        if: env.HAS_KEY != 'true'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          SRC="$PWD"; D=$(mktemp -d); cd "$D"; git init -q
+          git config user.name "build-bot"; git config user.email "build-bot@users.noreply.github.com"
+          git remote add origin "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY"
+          for i in 1 2 3 4; do
+            if git fetch -q origin build-results; then git checkout -q -B build-results FETCH_HEAD; else git checkout -q --orphan build-results; fi
+            mkdir -p release; cp "$SRC"/android/app/build/outputs/bundle/release/app-release.aab release/app-release-unsigned.aab
+            echo "${{ github.run_number }}" > release/version-code.txt
+            git add release; git commit -qm "Unsigned release bundle ${GITHUB_SHA::7} (versionCode ${{ github.run_number }})" || true
+            git push -q origin build-results && break; sleep 7
+          done
       - uses: actions/upload-artifact@v4
         if: env.HAS_KEY == 'true'
         with: { name: android-release-aab, path: android/app/build/outputs/bundle/release/*.aab }
