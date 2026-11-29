@@ -62,6 +62,7 @@ p.lead{color:var(--mut);margin:0 0 14px}
 .seg button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 14px;font:500 15px Inter,system-ui,sans-serif;min-height:44px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--gd);color:#fff;border-color:var(--gd)}
 .btn{border:0;border-radius:12px;background:var(--gd);color:#fff;font:600 15px Inter,system-ui,sans-serif;padding:12px 16px;min-height:46px;cursor:pointer}
+.pager{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:28px}.pager .btn{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.2}.pager small{font-weight:500;font-size:12px;opacity:.8}
 .btn.alt{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
 .btn.sun{background:var(--sun);color:#08301d}
 .btn:active{transform:translateY(1px)}
@@ -476,7 +477,7 @@ client:()=>`<h1>Client & project</h1><p class="lead">Who the system is for and h
 <h2>System parameters</h2>
 <div class="f"><label>System / battery voltage</label>${SEG("project.voltage",[[12,"12 V"],[24,"24 V"],[48,"48 V"]])}<div class="hint">12 V up to about 1 kWp, 24 V up to 2-3 kWp, 48 V above.</div></div>
 <div class="grid" style="margin-top:12px">${F("Autonomy (days without sun)","project.autonomy",{u:"day(s)",hint:"Homes 1-2 days. Health, telecom, security: 3+."})}${F("Battery type","project.batteryType",{opts:Object.keys(REF.batt)})}${F("Share of needs covered","project.coverage",{pct:1,hint:"Off-grid: 100%."})}${F("Share of energy used through the battery","project.battShare",{pct:1,hint:"Evening/night use. Homes 40-60%, daytime office 20-30%."})}</div>
-<div class="row" style="margin-top:18px"><button class="btn" data-go="loads">Next: loads</button></div>`,
+`,
 
 loads:()=>`<h1>Load list</h1><p class="lead">Each appliance from its nameplate. Duty = share of time it really draws power (fridge about 35-40%). Leave start power empty for automatic.</p>
 <div id="loadList"></div>
@@ -485,7 +486,7 @@ loads:()=>`<h1>Load list</h1><p class="lead">Each appliance from its nameplate. 
 ${O("Total daily consumption","t1",1)}${O("Monthly consumption (30 d)","t2")}${O("Daily, essential loads (Backup mode)","t3")}${O("Connected power, all loads","t4")}${O("Connected power, essential loads","t5")}
 <div class="grid" style="margin:10px 0">${F("Diversity (simultaneity) factor","diversity",{pct:1,hint:"100% = everything at once (safe). 70-90% common in homes."})}</div>
 ${O("Max start-up surplus, all loads","t6")}${O("Max start-up surplus, essential loads","t7")}
-<div class="row" style="margin-top:18px"><button class="btn" data-go="site">Next: site</button></div>`,
+`,
 
 site:()=>`<h1>Solar resource & losses</h1><p class="lead">Pick the city closest to the site, or type the PSH from PVGIS.</p>
 <div class="grid">${F("Reference city","site.city",{opts:[["","— none / manual —"],...REF.cities.map(c=>[c[1],`${c[1]}, ${c[0]}${c[6]?" (estimate)":""}`])]})}${F("PSH entered manually","site.pshManual",{u:"kWh/m²/d",ph:"empty = suggested",hint:"Best: worst-month value from PVGIS at the real tilt."})}</div>
@@ -498,7 +499,7 @@ ${O("Average cell temperature","s5")}
 <h2>System losses</h2>
 <div class="grid">${F("Shading","site.shading",{pct:1})}${F("Dust / soiling","site.dust",{pct:1,hint:"5% with cleaning; 8-10% in Harmattan areas."})}${F("DC/AC cable losses","site.cable",{pct:1})}${F("Module mismatch & ageing","site.mismatch",{pct:1})}${F("Controller/inverter conversion","site.conv",{pct:1})}${F("Overall safety margin","site.margin",{pct:1})}</div>
 ${O("Heat losses (calculated)","s6")}${O("Performance ratio (PR)","s7",1)}
-<div class="row" style="margin-top:18px"><button class="btn" data-go="kit">Next: equipment</button></div>`,
+`,
 
 kit:()=>`<h1>Equipment sizing</h1><p class="lead">Enter your datasheets. Everything else is calculated.</p>
 <h2>PV array</h2>${O("Daily energy to cover","p1")}${O("Energy to produce, battery losses included","p2")}${O("Theoretical PV power","p3")}${O("Recommended PV power (with margin)","p4",1)}
@@ -520,7 +521,7 @@ ${O("DC current at full power","i6")}<div id="invChecks"></div>
 <h2>MPPT charge controller</h2>${O("Theoretical charge current","m1")}${O("Recommended charge current","m2")}
 <div class="grid" style="margin-top:10px">${F("Controller safety margin","mppt.margin",{pct:1})}${F("Rated charge current","mppt.amps",{u:"A"})}${F("Max PV input voltage (Voc)","mppt.vocMax",{u:"V"})}${F("MPPT range min","mppt.vMin",{u:"V"})}${F("MPPT range max","mppt.vMax",{u:"V"})}${F("Max PV input current","mppt.isc",{u:"A"})}${F("Max PV power at system voltage","mppt.pMax",{u:"Wp",hint:"e.g. MPPT 150/60: about 860 Wp at 12 V, 1720 at 24 V, 3440 at 48 V."})}</div>
 ${O("Controllers / MPPTs required","m3",1)}${O("Recommended controller","m4")}${O("Controller type","m5")}${O("Overall controller status","m6")}
-<div class="row" style="margin-top:18px"><button class="btn" data-go="checks">Next: checks</button></div>`,
+`,
 
 checks:()=>`<h1>Pro check</h1><p class="lead" id="ckSum"></p><div id="ckList"></div>
 <h2>Cables</h2><p class="note">Size for voltage drop = 2 × L × Ib × ρ / (U × ΔU); size for heating = smallest size whose Iz × k ≥ protection rating.</p>
@@ -528,20 +529,20 @@ checks:()=>`<h1>Pro check</h1><p class="lead" id="ckSum"></p><div id="ckList"></
 <div id="cab"></div>
 <h2>Protection</h2><div class="scroll"><table><thead><tr><th>Device</th><th>Min A</th><th>Rating</th><th>Min V</th></tr></thead><tbody id="prot"></tbody></table></div>
 <p class="note" id="fuseNote"></p><p class="note">Also: Type 2 DC and AC surge protectors, 30 mA RCD (type A minimum), earthing with rod and 16 mm² cable, same-brand MC4s. Ratings are indicative; check datasheets and local standards.</p>
-<div class="row" style="margin-top:18px"><button class="btn" data-go="quote">Next: quote</button></div>`,
+`,
 
 quote:()=>`<h1>Quote & margin</h1><p class="lead">Your unit prices in naira. Quantities follow the sizing.</p><div id="qLines"></div>
 <h2>Summary</h2>${O("Total equipment cost","q1")}${O("Total cost price","q2",1)}${O("Cost per installed Wp","q3")}
 <div class="grid" style="margin:10px 0">${F("Target margin (% of selling price)","quote.margin",{pct:1,hint:"Installers: 20-35%."})}${F("Selling price excl. VAT (override)","quote.sell",{u:"₦",auto:"suggested"})}${F("VAT rate","quote.vat",{pct:1,hint:"Nigeria: 7.5% if VAT-registered, else 0%."})}</div>
 ${O("Suggested selling price excl. VAT","q4")}${O("Selling price excl. VAT","q5")}${O("Selling price incl. VAT","q6",1)}${O("Margin","q7")}
-<div class="row" style="margin-top:18px"><button class="btn" data-go="payback">Next: payback</button></div>`,
+`,
 
 payback:()=>`<h1>Client payback</h1><p class="lead">The sales argument: what the client stops spending.</p>
 <div class="f"><label>Energy replaced by solar</label>${SEG("payback.source",["Generator","Grid electricity"])}</div>
 <div class="grid" style="margin-top:12px">${F("Grid tariff","payback.grid",{u:"₦/kWh",hint:"The client's DisCo tariff for their NERC band (A–E)."})}${F("Fuel price per litre","payback.fuel",{u:"₦/L",hint:"Current pump price of petrol (PMS) or diesel."})}${F("Generator fuel use","payback.lkwh",{u:"L/kWh",hint:"Small petrol generator at part load: 0.7-1.0."})}${F("Generator maintenance per month","payback.maint",{u:"₦"})}</div>
 <h2>Result</h2>${O("Energy supplied by solar per year","y1")}${O("Current cost of each avoided kWh","y2")}${O("Annual savings","y3",1)}${O("Monthly savings","y4")}${O("Payback period","y5",1)}${O("Battery life","y6")}${O("Battery replacements over 10 years","y7")}${O("Net gain over 10 years","y8",1)}${O("CO₂ avoided per year","y9")}
 <p class="note">Simplified estimate without energy price inflation (which improves payback further). Present it as an order of magnitude.</p>
-<div class="row" style="margin-top:18px"><button class="btn" data-go="report">Next: client report</button></div>`,
+`,
 
 report:()=>`<h1>Client report</h1><p class="lead">Show it on screen, screenshot it, or copy it into WhatsApp.</p>
 <div class="row" style="margin-bottom:12px"><button class="btn sun" id="copyRep">${NATIVE?"Share report (WhatsApp, email…)":"Copy report text"}</button></div>
@@ -644,8 +645,10 @@ function drawFig(){const s=$("figsvg");if(!s)return;const w=s.clientWidth||360,h
   svg+=`<text x="${ix+43}" y="${h-14}" text-anchor="middle" font-size="14" fill="currentColor">${fmt(R.load.kWh,2)} kWh/day</text>`;
   s.setAttribute("viewBox",`0 0 ${w} ${h}`);s.innerHTML=svg}
 
+function pager(t){const i=TABS.findIndex(x=>x[0]===t),p=TABS[i-1],n=TABS[i+1];
+  return `<nav class="pager" aria-label="Page navigation">${p?`<button class="btn alt" data-go="${p[0]}"><span>‹ Back</span><small>${esc(p[1])}</small></button>`:"<span></span>"}${n?`<button class="btn" data-go="${n[0]}"><span>Next ›</span><small>${esc(n[1])}</small></button>`:""}</nav>`}
 function show(t){tab=t;H("tabs",TABS.map(([k,n])=>`<button data-go="${k}" aria-current="${k===tab}">${n}</button>`).join(""));
-  H("main",VIEWS[t]());if(t==="loads")loadRows();if(t==="studies")savedList();render();scrollTo(0,0);
+  H("main",VIEWS[t]()+pager(t));if(t==="loads")loadRows();if(t==="studies")savedList();render();scrollTo(0,0);
   {const nb=document.querySelector('nav [aria-current=true]'),nv=$("tabs");if(nb)nv.scrollLeft=nb.offsetLeft-nv.clientWidth/2+nb.offsetWidth/2}try{history.replaceState(null,"","#"+t)}catch(e){}}
 function toast(m){const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
