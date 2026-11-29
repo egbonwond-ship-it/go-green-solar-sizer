@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Go-Green Solar Sizer</string>
+    <string name="title_activity_main">Go-Green Solar Sizer</string>
+    <string name="package_name">com.gogreentechnologies.solarsizer</string>
+    <string name="custom_url_scheme">com.gogreentechnologies.solarsizer</string>
+</resources>

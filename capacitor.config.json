@@ -1,0 +1,8 @@
+{
+  "appId": "com.gogreentechnologies.solarsizer",
+  "appName": "Go-Green Solar Sizer",
+  "webDir": "www",
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 1200, "backgroundColor": "#0d5f3b", "showSpinner": false }
+  }
+}
