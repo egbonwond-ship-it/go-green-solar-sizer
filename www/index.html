@@ -616,7 +616,7 @@ function drawFig(){const s=$("figsvg");if(!s)return;const w=s.clientWidth||360,h
 
 function show(t){tab=t;H("tabs",TABS.map(([k,n])=>`<button data-go="${k}" aria-current="${k===tab}">${n}</button>`).join(""));
   H("main",VIEWS[t]());if(t==="loads")loadRows();if(t==="studies")savedList();render();scrollTo(0,0);
-  document.querySelector('nav [aria-current=true]')?.scrollIntoView({inline:"center",block:"nearest"});try{history.replaceState(null,"","#"+t)}catch(e){}}
+  {const nb=document.querySelector('nav [aria-current=true]'),nv=$("tabs");if(nb)nv.scrollLeft=nb.offsetLeft-nv.clientWidth/2+nb.offsetWidth/2}try{history.replaceState(null,"","#"+t)}catch(e){}}
 function toast(m){const d=document.createElement("div");d.className="toast";d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
 const NATIVE=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 async function copy(txt,title){if(NATIVE&&window.Capacitor.Plugins.Share){try{await window.Capacitor.Plugins.Share.share({title:title||"Go-Green solar study",text:txt,dialogTitle:"Share"});return}catch(e){}}try{await navigator.clipboard.writeText(txt);toast("Copied")}catch(e){const t=$("codeIn");if(t){t.value=txt;t.select()}toast("Copy blocked: select the text and copy it")}}
