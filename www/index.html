@@ -436,6 +436,8 @@ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}ca
 addEventListener("pagehide",persist);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")persist()});
 function fixup(s){const d=clone(SAMPLE);for(const k in d){if(s[k]===undefined)s[k]=d[k];else if(typeof d[k]==="object"&&!Array.isArray(d[k]))s[k]={...d[k],...s[k]}}return s}
 S=fixup(store(LS+":cur")||clone(SAMPLE));
+/* One-time upgrade: a phone still holding the old sample's equipment (60 A / 150 V MPPT, 2 batteries in series) gets the corrected sample equipment. */
+if(S.project.client==="Madam Tina"&&+S.mppt.pMax===1700&&+S.mppt.vocMax===150){for(const k of ["pv","battery","inverter","mppt","cables"])S[k]=clone(SAMPLE[k])}
 const get=p=>p.split(".").reduce((o,k)=>o==null?o:o[k],S);
 function set(p,v){const ks=p.split(".");let o=S;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=v}
 function stcls(t){t=String(t);return t.includes("🔴")?"r":t.includes("🟠")?"o":t.includes("🟢")?"g":"w"}
