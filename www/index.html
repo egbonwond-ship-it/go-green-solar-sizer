@@ -113,6 +113,7 @@ tr.sel td{background:color-mix(in srgb,var(--sun) 22%,transparent);font-weight:6
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:620px;max-height:85svh;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px))}
 .lib button{display:flex;justify-content:space-between;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:15px Inter,system-ui,sans-serif;padding:12px 4px;cursor:pointer;gap:10px}
+.gear button[aria-pressed="true"]{background:var(--card);border-radius:10px;padding-inline:10px}.gear button[aria-pressed="true"] span{color:var(--g);font-weight:600}.gear b{font-weight:500}
 .lib button span{color:var(--mut);white-space:nowrap}
 textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,monospace;border:1.5px solid var(--line);border-radius:10px;background:var(--fld);color:var(--ink);padding:10px}
 .savebar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 24px));display:none;align-items:center;gap:10px;justify-content:space-between;background:var(--bg);border:1.5px solid var(--g);border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 6px 20px rgb(0 0 0/.18);z-index:40;font:500 14px/1.3 Inter,system-ui,sans-serif}.savebar.on{display:flex}.savebar .btn{min-height:40px;padding:8px 18px;white-space:nowrap}
@@ -417,7 +418,7 @@ const SAMPLE = {
   field: {}
 };
 /*SAMPLE-END*/
-const TABS=[["home","Summary"],["client","1 Client"],["loads","2 Loads"],["site","3 Site"],["kit","4 Equipment"],["checks","5 Checks"],["quote","6 Quote"],["payback","7 Payback"],["report","Report"],["field","Field list"],["studies","Studies"]];
+const TABS=[["home","Summary"],["client","1 Client"],["loads","2 Loads"],["site","3 Site"],["gear","Change equipment"],["kit","4 Equipment"],["checks","5 Checks"],["quote","6 Quote"],["payback","7 Payback"],["report","Report"],["field","Field list"],["studies","Studies"]];
 const LS="gg-solar-v2";const LOGO=document.querySelector("header .logo").src;
 const clone=o=>JSON.parse(JSON.stringify(o));
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -464,6 +465,57 @@ const O=(label,id,key)=>`<div class="out${key?" key":""}"><span>${label}</span><
 
 const SYS_NOTE={"On-grid":"On-grid: no battery is sized (optional backup only). Use a grid-tie inverter with built-in MPPT.","Backup":"Backup: mark as Essential ONLY the loads to back up; battery and inverter are sized on them.","Hybrid":"Hybrid: PV + battery + grid; set the coverage target to the share you want.","Off-grid":"Off-grid: PV + battery + inverter + controller cover 100% of the need. Keep coverage at 100%."};
 
+
+/* Equipment catalogue: typical datasheet values for common sizes (no brands). Check the real datasheet before quoting. */
+const KIT={
+ pv:{label:"Solar panels",keys:["wp","voc","vmp","isc","imp","kVoc","kP","noct","maxFuse"],items:[
+  ["400 W mono",{wp:400,voc:37.1,vmp:31.0,isc:13.7,imp:12.9,kVoc:-0.0028,kP:-0.0035,noct:45,maxFuse:25}],
+  ["450 W mono",{wp:450,voc:41.0,vmp:34.6,isc:13.9,imp:13.0,kVoc:-0.0027,kP:-0.0035,noct:45,maxFuse:25}],
+  ["550 W mono",{wp:550,voc:49.6,vmp:41.7,isc:14.0,imp:13.2,kVoc:-0.0027,kP:-0.0035,noct:45,maxFuse:25}],
+  ["600 W TOPCon",{wp:600,voc:53.0,vmp:44.2,isc:14.4,imp:13.58,kVoc:-0.0025,kP:-0.0029,noct:45,maxFuse:30}],
+  ["650 W TOPCon (210 mm)",{wp:650,voc:45.6,vmp:38.0,isc:18.2,imp:17.1,kVoc:-0.0025,kP:-0.0029,noct:45,maxFuse:35}],
+  ["700 W TOPCon (210 mm)",{wp:700,voc:48.0,vmp:40.2,isc:18.4,imp:17.4,kVoc:-0.0025,kP:-0.0029,noct:45,maxFuse:35}]]},
+ inverter:{label:"Inverter",keys:["va","w","surge","dcV","eff","hybrid"],items:[
+  ["1.5 kVA, 12 V inverter",{va:1500,w:1200,surge:3000,dcV:12,eff:0.9,hybrid:"No"}],
+  ["3 kVA, 24 V inverter",{va:3000,w:2400,surge:6000,dcV:24,eff:0.93,hybrid:"No"}],
+  ["3.5 kVA, 24 V hybrid",{va:3500,w:3500,surge:7000,dcV:24,eff:0.93,hybrid:"Yes"},{amps:100,vocMax:500,vMin:120,vMax:450,isc:18,pMax:5000}],
+  ["5 kVA, 48 V hybrid",{va:5000,w:5000,surge:10000,dcV:48,eff:0.94,hybrid:"Yes"},{amps:100,vocMax:500,vMin:120,vMax:450,isc:18,pMax:6000}],
+  ["6.2 kVA, 48 V hybrid",{va:6200,w:6200,surge:12400,dcV:48,eff:0.94,hybrid:"Yes"},{amps:120,vocMax:500,vMin:120,vMax:450,isc:27,pMax:6500}],
+  ["8 kVA, 48 V hybrid",{va:8000,w:8000,surge:16000,dcV:48,eff:0.94,hybrid:"Yes"},{amps:150,vocMax:500,vMin:120,vMax:450,isc:22,pMax:5000}],
+  ["10 kVA, 48 V hybrid",{va:10000,w:10000,surge:20000,dcV:48,eff:0.94,hybrid:"Yes"},{amps:200,vocMax:500,vMin:120,vMax:450,isc:27,pMax:6000}],
+  ["12 kVA, 48 V hybrid",{va:12000,w:9600,surge:24000,dcV:48,eff:0.93,hybrid:"Yes"},{amps:120,vocMax:500,vMin:120,vMax:450,isc:30,pMax:6000}]]},
+ battery:{label:"Battery",keys:["ah","unitV","type"],items:[
+  ["LiFePO4 12.8 V 100 Ah (1.3 kWh)",{ah:100,unitV:12.8,type:"Lithium LiFePO4"}],
+  ["LiFePO4 12.8 V 200 Ah (2.6 kWh)",{ah:200,unitV:12.8,type:"Lithium LiFePO4"}],
+  ["LiFePO4 25.6 V 100 Ah (2.6 kWh)",{ah:100,unitV:25.6,type:"Lithium LiFePO4"}],
+  ["LiFePO4 51.2 V 100 Ah (5.1 kWh)",{ah:100,unitV:51.2,type:"Lithium LiFePO4"}],
+  ["LiFePO4 51.2 V 200 Ah (10.2 kWh)",{ah:200,unitV:51.2,type:"Lithium LiFePO4"}],
+  ["LiFePO4 51.2 V 314 Ah (16 kWh)",{ah:314,unitV:51.2,type:"Lithium LiFePO4"}],
+  ["AGM 12 V 200 Ah",{ah:200,unitV:12,type:"AGM"}],
+  ["GEL 12 V 200 Ah",{ah:200,unitV:12,type:"GEL"}],
+  ["Tubular flooded 12 V 220 Ah",{ah:220,unitV:12,type:"Flooded lead-acid"}]]},
+ mppt:{label:"Charge controller (separate MPPT)",keys:["amps","vocMax","vMin","vMax","isc"],items:[
+  ["MPPT 100 V / 30 A",{amps:30,vocMax:100,vMin:30,vMax:85,isc:30}],
+  ["MPPT 150 V / 60 A",{amps:60,vocMax:150,vMin:30,vMax:130,isc:50}],
+  ["MPPT 150 V / 100 A",{amps:100,vocMax:150,vMin:30,vMax:130,isc:70}],
+  ["MPPT 250 V / 100 A",{amps:100,vocMax:250,vMin:60,vMax:230,isc:70}]]}
+};
+function kitCur(k){const o=k==="battery"?{...S.battery,type:S.project.batteryType}:S[k];return o}
+function kitMatch(k,v){const c=kitCur(k);return KIT[k].keys.every(x=>String(c[x])===String(v[x]))}
+function kitMine(){return store(LS+":kit")||{pv:[],inverter:[],battery:[],mppt:[]}}
+function kitApply(k,v,m){const V0=S.project.voltage;let note="";
+  if(k==="battery"){S.battery.ah=v.ah;S.battery.unitV=v.unitV;S.project.batteryType=v.type;S.battery.series="";S.battery.par="";S.battery.charge=""}
+  else Object.assign(S[k],Object.fromEntries(KIT[k].keys.map(x=>[x,v[x]])));
+  if(k==="inverter"){if(S.project.systemType!=="On-grid"&&v.dcV&&+v.dcV!==+V0){S.project.voltage=+v.dcV;note=` System voltage set to ${v.dcV} V.`}
+    if(m){Object.assign(S.mppt,m);S.mppt.pMax=m.pMax}
+    else if(v.hybrid!=="Yes"&&+S.mppt.vocMax>=450){const c=KIT.mppt.items[1][1];Object.assign(S.mppt,c);S.mppt.pMax=Math.round(c.amps*S.project.voltage*1.2);note+=" Separate MPPT 150 V / 60 A added; change it below."}}
+  if(k==="mppt"){S.mppt.pMax=Math.round(v.amps*S.project.voltage*1.2);if(S.inverter.hybrid==="Yes"){S.inverter.hybrid="No";note=" Inverter set to no built-in MPPT."}}
+  if(k==="pv"){S.pv.ns="";}
+  return note}
+function gearCard(k){const K=KIT[k],mine=kitMine()[k]||[];
+  const row=(name,v,m,attr)=>`<button type="button" ${attr} aria-pressed="${kitMatch(k,v)}"><b>${esc(name)}</b><span>${kitMatch(k,v)?"✓ In use":"Use"}</span></button>`;
+  return `<div class="card"><h2>${K.label}</h2><p class="note" id="gearNow_${k}"></p><div class="lib gear">${K.items.map((it,i)=>row(it[0],it[1],it[2],`data-kit="${k}:${i}"`)).join("")}${mine.map((it,i)=>row("★ "+it.name,it.v,it.m,`data-kitm="${k}:${i}"`)).join("")}</div>
+  <div class="row" style="margin-top:10px"><button class="btn alt" type="button" data-kitsave="${k}">Save current ${K.label.toLowerCase().replace(/ \(.*/,"")} to my list</button>${mine.length?`<button class="btn alt" type="button" data-kitclear="${k}">Clear my list</button>`:""}</div></div>`}
 const VIEWS={
 home:()=>`<h1 id="hTitle"></h1><p class="lead" id="hSub"></p>
 <div class="hero"><div class="fig" id="fig"><svg id="figsvg"></svg></div>
@@ -508,6 +560,7 @@ ${O("Average cell temperature","s5")}
 ${O("Heat losses (calculated)","s6")}${O("Performance ratio (PR)","s7",1)}
 `,
 
+gear:()=>`<h1>Change equipment</h1><p class="lead">Tap a model to put it in this study. The sizing and checks update straight away. Values are typical datasheet figures, so check them against the real datasheet in <b>4 Equipment</b>.</p><div class="out key"><span>Pro Check</span><b id="gearStatus"></b></div>${["pv","inverter","battery","mppt"].map(gearCard).join("")}`,
 kit:()=>`<h1>Equipment sizing</h1><p class="lead">Enter your datasheets. Everything else is calculated.</p>
 <h2>PV array</h2>${O("Daily energy to cover","p1")}${O("Energy to produce, battery losses included","p2")}${O("Theoretical PV power","p3")}${O("Recommended PV power (with margin)","p4",1)}
 <h3>PV module datasheet</h3>
@@ -584,6 +637,11 @@ function loadRows(){const el=$("loadList");if(!el)return;
 function render(){
   R=compute(S); autosave();
   const P=R.pv,B=R.batt,I=R.inv,Q=R.quote,Y=R.pay,L=R.load,sys=S.project.systemType,V=S.project.voltage;
+  if(tab==="gear"){const P=R.pv,B=R.batt,I=R.inv;H("gearStatus",stb(R.status));
+    T("gearNow_pv",`In use: ${S.pv.wp} Wp, ${P.installed} panels as ${P.ns}S × ${P.np}P = ${fmt(P.wp/1000,2)} kWp.`);
+    H("gearNow_inverter",`In use: ${fmt(S.inverter.va)} VA, ${S.inverter.dcV} V${S.inverter.hybrid==="Yes"?" hybrid":""}. Power ${stb(I.cCheck)} Surge ${stb(I.sCheck)}`);
+    H("gearNow_battery",`In use: ${esc(S.project.batteryType)} ${S.battery.unitV} V ${S.battery.ah} Ah, bank ${esc(B.config)}. ${stb(B.vCheck)}`);
+    H("gearNow_mppt",S.inverter.hybrid==="Yes"?"Not needed: the inverter has a built-in MPPT. Picking one here switches the inverter to separate-controller mode.":`In use: ${esc(I.ctrl)}. ${stb(I.ctrlStatus)}`)}
   T("statusPill",R.status.split(" ")[0]+" "+(R.reds?R.reds+" to fix":R.oranges?R.oranges+" to check":"All good"));
   T("b1",fmt(L.kWh,2)+" kWh");T("b2",fmt(P.wp/1000,2)+" kWp");T("b3",`${P.ns}S × ${P.np}P`);T("b4",Q.ttc?naira(Q.ttc):"enter prices");
   document.querySelectorAll("[data-auto]").forEach(e=>{const k=e.dataset.auto,src={autoPanels:P.autoPanels,autoSeries:B.autoSeries,autoPar:B.autoPar,autoCharge:B.autoCharge,suggested:Q.suggested}[k];e.placeholder="auto: "+fmt(src,k==="autoCharge"?1:0)});
@@ -674,6 +732,12 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,a");if(!b
   if(b.dataset.del!==undefined){S.loads.splice(+b.dataset.del,1);loadRows();render();return}
   if(b.id==="addBlank"){S.loads.push({name:"Appliance",priority:"Non-priority",power:"",qty:1,hours:"",duty:1,type:"Electronic",start:""});loadRows();render();return}
   if(b.id==="addLib"){const m=document.createElement("div");m.className="modal";m.innerHTML=`<div class="sheet"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Appliance library</h2><button class="x" data-close>×</button></div><p class="note">Typical values. Always read the client's nameplate.</p><div class="lib">${REF.library.map((a,i)=>`<button data-lib="${i}">${esc(a[0])}<span>${a[2]} W · ${a[3]} h · ${a[4]*100}%</span></button>`).join("")}</div></div>`;document.body.appendChild(m);return}
+  if(b.dataset.kit||b.dataset.kitm){const [k,i]=(b.dataset.kit||b.dataset.kitm).split(":");const it=b.dataset.kit?KIT[k].items[+i]:kitMine()[k][+i];const v=b.dataset.kit?it[1]:it.v,m=b.dataset.kit?it[2]:it.m,name=b.dataset.kit?it[0]:it.name;
+    const note=kitApply(k,v,m);show("gear");toast(KIT[k].label.replace(/ \(.*/,"")+": "+name+"."+note);return}
+  if(b.dataset.kitsave){const k=b.dataset.kitsave,c=kitCur(k),v=Object.fromEntries(KIT[k].keys.map(x=>[x,c[x]]));const all=kitMine();all[k]=all[k]||[];
+    const name=k==="pv"?`${c.wp} W panel`:k==="inverter"?`${fmt(c.va)} VA, ${c.dcV} V${c.hybrid==="Yes"?" hybrid":""}`:k==="battery"?`${c.type} ${c.unitV} V ${c.ah} Ah`:`MPPT ${c.vocMax} V / ${c.amps} A`;
+    const m=k==="inverter"&&c.hybrid==="Yes"?{...S.mppt}:undefined;if(!all[k].some(x=>x.name===name))all[k].push({name,v,m});store(LS+":kit",all);show("gear");toast("Saved to my list: "+name);return}
+  if(b.dataset.kitclear){if(b.dataset.sure){const all=kitMine();all[b.dataset.kitclear]=[];store(LS+":kit",all);show("gear")}else{b.dataset.sure=1;b.textContent="Tap again to clear"}return}
   if(b.dataset.lib!==undefined){const a=REF.library[+b.dataset.lib];S.loads.push({name:a[0],priority:"Non-priority",power:a[2],qty:1,hours:a[3],duty:a[4],type:a[1],start:""});document.querySelector(".modal")?.remove();loadRows();render();toast(a[0]+" added");return}
   if(b.dataset.close!==undefined){b.closest(".modal").remove();return}
   if(b.id==="copyRep"){copy(reportText(),"Solar sizing study");return}
